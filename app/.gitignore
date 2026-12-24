@@ -1,0 +1,4 @@
+data.db
+config.env
+*.csv
+__pycache__/
