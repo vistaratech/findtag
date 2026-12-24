@@ -480,7 +480,9 @@ async function tagView(id) {
     if (!tag.last) return;
     if (tag.last.accuracy > 15) view.uncertainty(tag.last);
     view.pin(tag, tag.last);
-    if (!centred) { centred = true; view.center(tag.last, 17); } else view.follow(tag.last); // keeps the user's zoom
+    // a rough fix is shown from further out, so that the pin and its whole circle are on screen
+    const zoom = tag.last.accuracy > 200 ? 15 : tag.last.accuracy > 60 ? 16 : 17;
+    if (!centred) { centred = true; view.center(tag.last, zoom); } else view.follow(tag.last); // keeps the user's zoom
   }
   makeMap(mapEl).then(ready => { view = ready; paintMap(); });
 

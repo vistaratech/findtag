@@ -1,6 +1,7 @@
 # Secrets and personal data: never commit these
 app/config.env
 *.env
+*.apk
 app/data.db
 app/*.csv
 firmware/main/tag_id.h
