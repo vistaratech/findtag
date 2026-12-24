@@ -740,7 +740,10 @@ async function route() {
   const [, page, id] = location.hash.split('/');
   if (me === null) {
     try { me = (await api('GET', '/api/me')).user || false; }
-    catch (e) { show(h('main', { class: 'wrap' }, h('p', {}, 'Cannot reach the server.'))); return; }
+    catch (e) { // e.message carries the server's own explanation when there is one
+      show(topBar(), h('main', { class: 'wrap narrow stack' }, h('h2', { class: 'display' }, 'Not ready.'), h('p', { class: 'card' }, e.message)));
+      return;
+    }
     if (mine !== screen) return;
   }
   if (!me) return page === 'login' || page === 'signup' || page === 'add' ? authView(page === 'login' ? 'login' : 'signup') : landing();
