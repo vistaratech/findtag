@@ -1,5 +1,6 @@
 package com.findtag.app;
 
+import android.Manifest;
 import android.annotation.SuppressLint;
 import android.app.Notification;
 import android.app.NotificationChannel;
@@ -18,6 +19,7 @@ import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
+import android.content.pm.PackageManager;
 import android.content.pm.ServiceInfo;
 import android.location.Location;
 import android.location.LocationListener;
@@ -122,6 +124,24 @@ public class TagService extends Service {
             }
         }
     };
+
+    /** Remembers the choice, so watching carries on by itself the next time the app is opened. */
+    static void setWanted(Context context, boolean wanted) {
+        context.getSharedPreferences("findtag", 0).edit().putBoolean("watch", wanted).apply();
+    }
+
+    /** Call while the app is on screen: Android only allows this service to start from there. */
+    static void resume(Context context) {
+        if (running || !context.getSharedPreferences("findtag", 0).getBoolean("watch", false)) return;
+        boolean allowed = context.checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION)
+                == PackageManager.PERMISSION_GRANTED
+                && (Build.VERSION.SDK_INT < 31 || context.checkSelfPermission(Manifest.permission.BLUETOOTH_SCAN)
+                == PackageManager.PERMISSION_GRANTED);
+        BluetoothAdapter adapter = ((BluetoothManager) context.getSystemService(BLUETOOTH_SERVICE)).getAdapter();
+        if (allowed && adapter != null && adapter.isEnabled()) {
+            context.startForegroundService(new Intent(context, TagService.class));
+        }
+    }
 
     private void send(String id, Seen seen) {
         Location spot = location;

@@ -78,6 +78,12 @@ public class MainActivity extends Activity {
     }
 
     @Override
+    protected void onResume() {
+        super.onResume();
+        TagService.resume(this); // watching stays on once the user has started it
+    }
+
+    @Override
     protected void onPause() {
         CookieManager.getInstance().flush();
         super.onPause();

@@ -110,6 +110,7 @@ public class NearbyActivity extends Activity {
                 // offline: show the tags saved earlier
             }
         }).start();
+        TagService.resume(this);
         handler.post(tick);
     }
 
@@ -223,6 +224,7 @@ public class NearbyActivity extends Activity {
 
     private void toggle() {
         if (TagService.running) {
+            TagService.setWanted(this, false);
             stopService(new Intent(this, TagService.class));
             return;
         }
@@ -247,6 +249,7 @@ public class NearbyActivity extends Activity {
         } else if (Build.VERSION.SDK_INT >= 28 && !locations.isLocationEnabled()) {
             Toast.makeText(this, "Turn Location on first", Toast.LENGTH_LONG).show();
         } else {
+            TagService.setWanted(this, true);
             startForegroundService(new Intent(this, TagService.class));
         }
     }
