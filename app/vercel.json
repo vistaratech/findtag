@@ -1,5 +1,6 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "regions": ["sin1"],
   "rewrites": [
     { "source": "/api/:path*", "destination": "/api/index?__path=:path*" },
     { "source": "/t/:id", "destination": "/index.html" }
