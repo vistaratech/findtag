@@ -1,0 +1,314 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#141414">
+<meta name="description" content="Build your own Bluetooth tracker with an ESP32-C3, an Android app and a map. Step by step.">
+<meta property="og:title" content="FindTag: build your own tracker">
+<meta property="og:description" content="ESP32-C3 Bluetooth tracker, app and map. The full guide, step by step.">
+<title>FindTag: every step</title>
+<link rel="icon" href="icon.svg">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap">
+<link rel="stylesheet" href="guide.css">
+</head>
+<body>
+<!-- The long version with every command. index.html is the short one: parts, wiring, setup order. -->
+
+<header class="page cover">
+  <p class="logo">FindTag</p>
+  <h1>Build your own tracker.</h1>
+  <img class="hero" src="img/case.png" alt="FindTag tracker case">
+  <p class="lead">A tiny ESP32 board, an Android app and a map. See on your phone where your bag, keys or cycle was last seen.</p>
+  <p class="cover-foot">Full guide: parts, wiring, code, app and battery</p>
+</header>
+
+<section class="page">
+  <h2>Know this first</h2>
+  <h3>What it does</h3>
+  <ul class="ticks">
+    <li>Shows on a map where the tag was last seen</li>
+    <li>Alerts you when the tag goes out of range of your phone</li>
+    <li>Tells you if you are getting closer or farther when it is nearby</li>
+    <li>Makes the tag beep from the app</li>
+    <li>Points you in its direction on a camera (AR) screen</li>
+  </ul>
+  <h3>What it does not do</h3>
+  <ul class="crosses">
+    <li><b>The tag has no GPS.</b> The map shows where your phone was when it heard the tag.</li>
+    <li>Bluetooth reaches about 10 to 30 metres, and less through walls.</li>
+    <li>Other people’s phones do not look for it, as they do for an AirTag. Only a phone running the FindTag app can find it.</li>
+    <li>Do not rely on it for a child’s safety.</li>
+  </ul>
+</section>
+
+<section class="page">
+  <h2>How it works</h2>
+  <svg class="flow" viewBox="0 0 340 182" role="img" aria-label="Tag sends Bluetooth to the phone, the phone sends its place to your server, the server shows the map">
+    <g class="box"><rect x="4" y="8" width="96" height="62" rx="14" class="y"/><rect x="122" y="8" width="96" height="62" rx="14" class="r"/><rect x="240" y="8" width="96" height="62" rx="14" class="b"/></g>
+    <g class="t"><text x="52" y="36">Tag</text><text x="170" y="36" class="inv">Phone</text><text x="288" y="36">Server</text></g>
+    <g class="s"><text x="52" y="53">ESP32-C3</text><text x="170" y="53" class="inv">Android app</text><text x="288" y="53">Vercel</text></g>
+    <path d="M100 39h18M218 39h18" class="wire"/><path d="M113 34l6 5-6 5M231 34l6 5-6 5" class="wire"/>
+    <g class="s left"><circle cx="16" cy="98" r="10" class="dot"/><text x="16" y="102" class="n">1</text><text x="36" y="102">The tag says “I am here” ten times a second</text>
+    <circle cx="16" cy="132" r="10" class="dot"/><text x="16" y="136" class="n">2</text><text x="36" y="136">Your phone hears it and sends its own location</text>
+    <circle cx="16" cy="166" r="10" class="dot"/><text x="16" y="170" class="n">3</text><text x="36" y="170">You see it on the map from anywhere</text></g>
+  </svg>
+  <h3>The 9 steps</h3>
+  <ol class="toc">
+    <li>Get the code</li><li>Your server</li><li>Tag code</li><li>ESP32 firmware</li><li>Buzzer and light</li>
+    <li>Android app</li><li>Add your tag</li><li>Find it nearby</li><li>Battery and case</li>
+  </ol>
+  <p class="note">Set aside two days for your first build. Leave the battery for last; a USB cable is enough until then.</p>
+</section>
+
+<section class="page">
+  <h2>What you need</h2>
+  <h3>Must have</h3>
+  <table>
+    <tr><td><b>ESP32-C3 Super Mini</b></td><td>The brain of the tag. It has a USB-C port.</td></tr>
+    <tr><td><b>USB-C data cable</b></td><td>A charge-only cable will not work.</td></tr>
+    <tr><td><b>Android phone</b></td><td>Android 8 or newer.</td></tr>
+    <tr><td><b>Windows laptop</b></td><td>With 15 GB or more free.</td></tr>
+  </table>
+  <h3>For sound, light and battery</h3>
+  <table>
+    <tr><td><b>Passive piezo buzzer</b></td><td>Do not buy an “active” one.</td></tr>
+    <tr><td><b>Blue or white LED + 220 Ω</b></td><td>Optional. Easier for the camera to see.</td></tr>
+    <tr><td><b>LiPo cell, 3.7 V</b></td><td>250 mAh or more, with a protection board.</td></tr>
+    <tr><td><b>TP4056 USB-C module</b></td><td>The type with protection (it has OUT+ and OUT-).</td></tr>
+    <tr><td><b>10 k resistor (SMD 0603)</b></td><td>To make the charger safe for a small cell.</td></tr>
+    <tr><td><b>Small slide switch</b></td><td>Battery on and off.</td></tr>
+    <tr><td><b>Tools</b></td><td>Soldering iron, wire, tape, multimeter.</td></tr>
+  </table>
+</section>
+
+<section class="page">
+  <h2><span class="num">1</span>Get the code</h2>
+  <p>Open PowerShell and run these one at a time:</p>
+  <pre><code>winget install Git.Git</code></pre>
+  <pre><code>winget install Python.Python.3.12</code></pre>
+  <p>Close PowerShell and open a <b>new</b> window. Then:</p>
+  <pre><code>git clone https://github.com/vistaratech/findtag.git C:\findtag</code></pre>
+  <p class="warn">The folder path must not contain a space. Keep it as <b>C:\findtag</b>, or the firmware will not build.</p>
+  <h3>Want to see the app without any hardware?</h3>
+  <pre><code>cd C:\findtag\app
+python seed_demo.py
+python server.py</code></pre>
+  <p>Open <b>http://127.0.0.1:8800</b> in your browser. The demo login is at the top of <b>seed_demo.py</b>. Press <b>Ctrl + C</b> to stop.</p>
+</section>
+
+<section class="page">
+  <h2><span class="num">2</span>Your server</h2>
+  <p>You need your own server to remember where the tag was seen. Vercel and Neon both have a free plan.</p>
+  <ol class="do">
+    <li>Create an account on <b>github.com</b>. Open <b>github.com/vistaratech/findtag</b> and press <b>Fork</b>.</li>
+    <li>Log in to <b>vercel.com</b> with GitHub. Choose <b>Add New → Project</b> → findtag → <b>Import</b>.</li>
+    <li>Set <b>Root Directory</b> to <b>app</b>. This is important. Set <b>Framework Preset</b> to <b>Other</b>, then press <b>Deploy</b>.</li>
+    <li>In the project, open the <b>Storage</b> tab → <b>Neon</b> (Postgres) → free plan → <b>Connect</b> it to your project.</li>
+    <li>Open <b>Deployments</b> → <b>⋯</b> on the latest one → <b>Redeploy</b>.</li>
+  </ol>
+  <p>You now have a link like <b>https://your-name.vercel.app</b>. Open it: you should see the FindTag page. Note this link down.</p>
+  <p class="note">If you are asked for a “prefix” while connecting Neon, leave it empty. The server looks for the exact name <b>DATABASE_URL</b>.</p>
+</section>
+
+<section class="page">
+  <h2><span class="num">3</span>Tag code</h2>
+  <p>Every tag needs its own code. Create it on your laptop.</p>
+  <ol class="do">
+    <li>Vercel → Storage → your database → <b>Open in Neon</b> → <b>Connect</b>. Copy the connection string (it starts with <b>postgresql://</b>).</li>
+    <li>Put your string in the third line and run this in PowerShell:</li>
+  </ol>
+  <pre><code>cd C:\findtag\app
+pip install "psycopg[binary]"
+$env:DATABASE_URL = "YOUR-STRING-HERE"
+python make_codes.py 1</code></pre>
+  <p>You will get a line like this:</p>
+  <pre class="out"><code>code,device_key,finder_path
+<mark>ABCD-EFGH-JKLM</mark>,xxxxxxxx,/t/<mark class="m2">Ab12Cd34Ef56</mark></code></pre>
+  <ul class="plain">
+    <li><mark>Yellow</mark> code: to add the tag in the app (step 7)</li>
+    <li><mark class="m2">Blue</mark> 12 characters: for the ESP32 (step 4)</li>
+  </ul>
+  <p class="warn">The connection string works like a password. Never send it to anyone or show it in a video.</p>
+</section>
+
+<section class="page">
+  <h2><span class="num">4</span>ESP32 firmware</h2>
+  <h3>Install the tools (only once)</h3>
+  <pre><code>winget install Espressif.EIM-CLI</code></pre>
+  <p>Close PowerShell, open a new window, then:</p>
+  <pre><code>eim install -i v5.5.7 -t esp32c3 -a true</code></pre>
+  <p>This takes a while, depending on your internet speed. When it is done, an <b>IDF_PowerShell</b> icon appears on your desktop. Run all the firmware commands <b>in that window</b>.</p>
+  <h3>Set the tag ID</h3>
+  <pre><code>cd C:\findtag\firmware
+copy main\tag_id.example.h main\tag_id.h
+notepad main\tag_id.h</code></pre>
+  <p>Put in the 12 characters from step 3 and save:</p>
+  <pre class="out"><code>#define TAG_ID "<mark class="m2">Ab12Cd34Ef56</mark>"</code></pre>
+</section>
+
+<section class="page">
+  <h2 class="cont">Flash the board</h2>
+  <p>Connect the ESP32 to your laptop with the USB cable, then:</p>
+  <pre><code>idf.py flash</code></pre>
+  <p>The first time takes a few minutes. It should end with <b>Done</b>. To check that it works:</p>
+  <pre><code>idf.py monitor</code></pre>
+  <p>Look for this line. If you do not see it, press <b>RST</b> on the board.</p>
+  <pre class="out"><code>findtag: FindTag broadcast: rc=0 active=1</code></pre>
+  <p>Press <b>Ctrl + ]</b> to exit.</p>
+  <h3>Laptop cannot find the board?</h3>
+  <ol class="do">
+    <li>Try another cable. It must be a data cable.</li>
+    <li>Hold the <b>BOOT</b> button while you plug in the USB cable, then let go. Run <b>idf.py flash</b> again.</li>
+  </ol>
+  <p class="note">Building two tags? Do not use the same TAG_ID on both. Create a new code in step 3 for each one.</p>
+</section>
+
+<section class="page">
+  <h2><span class="num">5</span>Buzzer and light</h2>
+  <p>Unplug the USB cable before you wire anything. The pin names are printed on the board.</p>
+  <svg class="wiring" viewBox="0 0 340 250" role="img" aria-label="Buzzer between pin 4 and G. LED with 220 ohm between pin 3 and G.">
+    <rect x="10" y="20" width="112" height="210" rx="12" class="board"/>
+    <rect x="42" y="10" width="48" height="26" rx="5" class="usb"/>
+    <text x="66" y="206" class="bt">ESP32-C3</text><text x="66" y="221" class="bs">Super Mini</text>
+    <g class="pin"><circle cx="112" cy="62" r="6"/><circle cx="112" cy="90" r="6"/><circle cx="112" cy="118" r="6"/><circle cx="112" cy="146" r="6"/><circle cx="112" cy="174" r="6"/></g>
+    <g class="pl"><text x="100" y="66">5V</text><text x="100" y="94">G</text><text x="100" y="122">3.3</text><text x="100" y="150">4</text><text x="100" y="178">3</text></g>
+    <path d="M118 90H312V200" class="w k"/>
+    <path d="M118 146H196V124" class="w r"/><path d="M244 124V146H312" class="w k"/>
+    <rect x="186" y="104" width="68" height="28" rx="14" class="part"/><text x="220" y="122" class="ps">Buzzer</text>
+    <path d="M118 174H146V200H158" class="w b"/><rect x="158" y="191" width="50" height="18" rx="4" class="res"/><text x="183" y="204" class="ps">220 Ω</text>
+    <path d="M208 200H236" class="w b"/><circle cx="252" cy="200" r="16" class="led"/><text x="252" y="204" class="ps">LED</text><path d="M268 200H312" class="w k"/>
+    <circle cx="312" cy="146" r="4" class="joint"/><text x="306" y="82" class="pe">G (GND)</text>
+    <text x="232" y="236" class="pn">Long LED leg goes to the 220 Ω side</text>
+  </svg>
+  <table>
+    <tr><td><b>Pin 4</b></td><td>One leg of the buzzer. The other leg goes to <b>G</b>.</td></tr>
+    <tr><td><b>Pin 3</b></td><td>220 Ω → <b>long</b> leg of the LED. Short leg to <b>G</b>. (Optional)</td></tr>
+  </table>
+  <p class="note">Nothing to change in the firmware. Without the extra LED, the small blue light on the board blinks instead.</p>
+</section>
+
+<section class="page">
+  <h2><span class="num">6</span>Android app</h2>
+  <pre><code>winget install Google.AndroidStudio</code></pre>
+  <ol class="do">
+    <li>Open <b>C:\findtag\android\gradle.properties</b> in Notepad and add your server link as the last line (no <b>/</b> at the end):
+      <pre><code>findtagServer=https://your-name.vercel.app</code></pre></li>
+    <li>In Android Studio choose <b>Open</b> → <b>C:\findtag\android</b>. Wait for the sync at the bottom to finish. If it asks to install an SDK, accept.</li>
+    <li>On your phone, open <b>Settings → About phone</b> and tap <b>Build number</b> 7 times. Then turn on <b>Developer options → USB debugging</b>.</li>
+    <li>Connect the phone by USB and tap <b>Allow</b> on the phone.</li>
+    <li>Press <b>Run ▶</b> at the top of Android Studio. The <b>FindTag</b> app opens on your phone.</li>
+  </ol>
+  <p class="note">Bluetooth finding works only in this Android app. On an iPhone you can open your server link in the browser and see the map.</p>
+</section>
+
+<section class="page">
+  <h2><span class="num">7</span>Add your tag</h2>
+  <div class="shots">
+    <figure><img src="img/app-add.png" alt="New tag screen"><figcaption>Enter the code here</figcaption></figure>
+    <figure><img src="img/app-home.png" alt="Home screen with the map"><figcaption>Your tags on the map</figcaption></figure>
+  </div>
+  <ol class="do">
+    <li>Tap <b>Get started</b> and create your account.</li>
+    <li>Tap <b>+</b> at the bottom, enter the yellow code from step 3, give it a name and tap <b>Register tag</b>.</li>
+    <li>Tap <b>Find nearby with Bluetooth</b> → <b>Start watching</b>. Keep Bluetooth and Location on, and tap <b>Allow</b> when asked.</li>
+    <li>The tag should change to <b>IN RANGE</b>. Its place then appears on the map.</li>
+  </ol>
+  <p class="caption">The pictures show demo tags.</p>
+</section>
+
+<section class="page tight">
+  <h2><span class="num">8</span>Find it nearby</h2>
+  <div class="shots three">
+    <figure><img src="img/ar-far.png" alt="Red pin and arrows on the floor"><figcaption>Go this way</figcaption></figure>
+    <figure><img src="img/ar-near.png" alt="Green posts around you"><figcaption>Very close</figcaption></figure>
+    <figure><img src="img/ar-exact.png" alt="Green pin on the light"><figcaption>Pin on the light</figcaption></figure>
+  </div>
+  <ol class="do">
+    <li>On the Find nearby screen, tap <b>Find with camera (AR)</b>.</li>
+    <li>Hold the phone at your chest, stay on the spot and <b>turn round slowly</b> once. The app then guesses the direction.</li>
+    <li>Walk that way. <b>CLOSER</b> means keep going. <b>FARTHER</b> means turn back.</li>
+    <li>The screen turns green when you are very close. Tap <b>Show the exact spot</b>: the tag’s light blinks. Point the camera around slowly.</li>
+    <li>Is it inside a closed bag? Tap <b>Ring the tag</b> and follow the sound.</li>
+  </ol>
+  <p class="note">The direction is only a guess; Bluetooth cannot give centimetre accuracy. The pin sits on the exact spot only when the camera can see the light. These pictures are the app’s 3D drawings, not camera photos.</p>
+</section>
+
+<section class="page">
+  <h2><span class="num">9</span>Battery</h2>
+  <p>Do this only after everything works on USB. A LiPo cell wired wrongly <b>can catch fire</b>. If you have never done it, get help from someone who has.</p>
+  <svg class="wiring" viewBox="0 34 340 130" role="img" aria-label="Cell to TP4056 B+ and B-. OUT+ through the switch to 5V. OUT- to G.">
+    <rect x="6" y="52" width="66" height="84" rx="10" class="cell"/><text x="39" y="92" class="ps">LiPo</text><text x="39" y="107" class="ps">3.7 V</text>
+    <rect x="112" y="40" width="86" height="108" rx="8" class="tp"/><text x="155" y="90" class="bt">TP4056</text><text x="155" y="105" class="bs">charger</text>
+    <rect x="136" y="142" width="38" height="16" rx="4" class="usb"/>
+    <rect x="266" y="40" width="68" height="108" rx="10" class="board"/><text x="304" y="90" class="bt2">ESP32</text><text x="304" y="105" class="bs">C3</text>
+    <path d="M72 66H112" class="w r"/><path d="M72 122H112" class="w k"/>
+    <path d="M198 66H214" class="w r"/><path d="M250 66H266" class="w r"/><path d="M198 122H266" class="w k"/>
+    <rect x="212" y="55" width="40" height="22" rx="5" class="part"/><text x="232" y="70" class="ps">switch</text>
+    <g class="pl2"><text x="117" y="62">B+</text><text x="117" y="118">B-</text><text x="193" y="62" class="e">OUT+</text><text x="193" y="118" class="e">OUT-</text><text x="271" y="62">5V</text><text x="271" y="118">G</text></g>
+  </svg>
+  <ol class="do">
+    <li><b>Change the charger’s resistor first.</b> Remove the 1.2 k resistor on the module (marked <b>122</b>) and fit <b>10 k (103)</b>. Check with a meter that it reads 10 k.</li>
+    <li>Solder the switch, charger and ESP32 together without the cell.</li>
+    <li>Solder the cell’s wires last, one at a time. Check <b>+</b> and <b>-</b> twice.</li>
+    <li>Cover every joint with tape or heat shrink.</li>
+  </ol>
+</section>
+
+<section class="page">
+  <h2 class="cont">When you charge it</h2>
+  <ul class="stop">
+    <li><b>Never charge before changing the resistor.</b> As sold, the module charges at 1 A, which is too much for a small cell.</li>
+    <li>Turn the <b>switch OFF</b> before you plug USB into the charger.</li>
+    <li>Turn the <b>switch OFF</b> before you plug USB into the ESP32 too. Otherwise 5 V can reach the cell.</li>
+    <li>Do not charge it overnight. Keep it where you can see it.</li>
+    <li>If the cell swells, gets hot or is torn, stop at once and do not use it again.</li>
+    <li>Keep it away from rain and water.</li>
+  </ul>
+  <h3>How long does it last?</h3>
+  <p>This firmware is always on and never sleeps. Expect <b>less than a day</b> on a small cell. You can use a power bank instead, but some switch themselves off when so little current is drawn.</p>
+</section>
+
+<section class="page tight">
+  <h2 class="cont">3D printed case</h2>
+  <img class="case" src="img/case-inside.png" alt="Inside of the case: cell, charger and ESP32 side by side">
+  <p class="caption">Grey: cell. Green: charger. Blue: ESP32. Size 71 x 50 x 8.6 mm.</p>
+  <table>
+    <tr><td><b>Files</b></td><td><b>findtag-tracker-base.stl</b> and <b>findtag-tracker-lid.stl</b> in the hardware folder</td></tr>
+    <tr><td><b>Material</b></td><td>PETG. PLA is fine for a test print.</td></tr>
+    <tr><td><b>Settings</b></td><td>0.2 mm layers, 3 walls, 15% infill. Supports for the lid only.</td></tr>
+    <tr><td><b>Cell size</b></td><td>At most 4.5 x 25 x 31 mm. Never squeeze in a bigger one.</td></tr>
+  </table>
+  <p class="warn">This slim case has <b>no room for a switch</b>. It needs different wiring (a MOSFET and 2 diodes), explained in <b>hardware/README.md</b>. For your first build, use the step 9 wiring in any small plastic box.</p>
+  <p class="note">The case is a new design. Make a test print first and check that your parts fit.</p>
+</section>
+
+<section class="page">
+  <h2>If something goes wrong</h2>
+  <table class="fix">
+    <tr><td>Error on the Vercel page</td><td>Is Root Directory set to <b>app</b>? Did you <b>Redeploy</b> after connecting Neon?</td></tr>
+    <tr><td><b>idf.py</b> not recognised</td><td>Use the <b>IDF_PowerShell</b> window, not normal PowerShell.</td></tr>
+    <tr><td>Firmware does not build</td><td>Is there a space in the folder path? Is TAG_ID exactly <b>12</b> characters?</td></tr>
+    <tr><td>App says “Not heard right now”</td><td>Is the ESP32 powered? Are Bluetooth and Location on? Did the app code and the TAG_ID come from the same line?</td></tr>
+    <tr><td>Very weak signal</td><td>Keep metal and the battery away from the antenna (the end opposite the USB port).</td></tr>
+    <tr><td>No place on the map</td><td>Is <b>Start watching</b> on? Is the location permission “Precise”? Is the internet on?</td></tr>
+    <tr><td>No sound</td><td>Is it a <b>passive</b> buzzer, between pin 4 and G? Is the tag in range?</td></tr>
+    <tr><td>Phone closes the app</td><td>Set FindTag to <b>Unrestricted</b> in the battery settings.</td></tr>
+  </table>
+</section>
+
+<section class="page last">
+  <h2>Before you go</h2>
+  <h3>Only for your own things</h3>
+  <p>Use it for your own bag, keys, cycle or pet. Tracking a person without their knowledge is wrong and can be a crime.</p>
+  <h3>Can I sell it?</h3>
+  <p>This is a learning project. To sell it in India, look into WPC approval for the radio and BIS for the battery. If you store location data, the DPDP Act applies as well.</p>
+  <h3>Code</h3>
+  <p><a href="https://github.com/vistaratech/findtag">github.com/vistaratech/findtag</a></p>
+  <p class="bye">Built one? Tell me in the comments. Stuck? Send me a DM with the step number.</p>
+  <p class="logo">FindTag</p>
+</section>
+
+<script src="guide.js"></script>
+</body>
+</html>

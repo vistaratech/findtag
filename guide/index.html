@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#141414">
+<meta name="description" content="Build your own Bluetooth tracker with an ESP32-C3: what to buy, how to wire it, how to set it up.">
+<meta property="og:title" content="FindTag: build your own tracker">
+<meta property="og:description" content="What to buy, how to wire it, how to set it up.">
+<title>FindTag guide</title>
+<link rel="icon" href="icon.svg">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap">
+<link rel="stylesheet" href="guide.css">
+</head>
+<body>
+<!-- One source for both: this web page, and findtag-guide.pdf (each .page is one PDF page; see make_pdf.mjs). -->
+
+<header class="page cover">
+  <p class="logo">FindTag</p>
+  <h1>Build your own tracker.</h1>
+  <img class="hero" src="img/case.png" alt="FindTag tracker case">
+  <p class="lead">Parts, setup and wiring, in order.</p>
+  <p class="web"><a class="btn" href="findtag-guide.pdf" download>Download PDF</a></p>
+</header>
+
+<section class="page">
+  <h2><span class="num">1</span>What to buy</h2>
+  <table class="buy">
+    <tr><td><b>ESP32-C3 Super Mini</b></td><td>The brain of the tag</td></tr>
+    <tr><td><b>Passive piezo buzzer</b></td><td>For the sound. Not an “active” one</td></tr>
+    <tr><td><b>LED + 220 Ω resistor</b></td><td>For the light. Blue or white</td></tr>
+    <tr><td><b>LiPo cell, 3.7 V</b></td><td>250 mAh or more, with a protection board</td></tr>
+    <tr><td><b>TP4056 USB-C charger</b></td><td>The type that has OUT+ and OUT-</td></tr>
+    <tr><td><b>10 k resistor (SMD 0603)</b></td><td>Makes the charger safe for a small cell</td></tr>
+    <tr><td><b>Small slide switch</b></td><td>Battery on and off</td></tr>
+    <tr><td><b>USB-C data cable</b></td><td>A charge-only cable will not work</td></tr>
+  </table>
+  <p><b>Tools:</b> soldering iron, wire, tape, multimeter.</p>
+  <p><b>You also need:</b> an Android phone and a Windows laptop.</p>
+</section>
+
+<section class="page">
+  <h2><span class="num">2</span>Load the code</h2>
+  <p>Do this before any wiring. You need only the ESP32 and the USB cable.</p>
+  <ol class="do">
+    <li>Connect the ESP32 to your laptop by USB.</li>
+    <li>Flash the firmware.</li>
+    <li>Install the app on your phone and add your tag.</li>
+  </ol>
+  <p class="note">The code and every command are here:<br><a href="https://findtag-guide.vercel.app/full.html">findtag-guide.vercel.app/full.html</a></p>
+  <img class="phone" src="img/app-home.png" alt="The app: your tags on a map">
+</section>
+
+<section class="page">
+  <h2><span class="num">3</span>Wire the buzzer and light</h2>
+  <p>Unplug the USB cable first. The pin names are printed on the board.</p>
+  <svg class="wiring" viewBox="0 0 340 250" role="img" aria-label="Buzzer between pin 4 and G. LED with 220 ohm between pin 3 and G.">
+    <rect x="10" y="20" width="112" height="210" rx="12" class="board"/>
+    <rect x="42" y="10" width="48" height="26" rx="5" class="usb"/>
+    <text x="66" y="206" class="bt">ESP32-C3</text><text x="66" y="221" class="bs">Super Mini</text>
+    <g class="pin"><circle cx="112" cy="62" r="6"/><circle cx="112" cy="90" r="6"/><circle cx="112" cy="118" r="6"/><circle cx="112" cy="146" r="6"/><circle cx="112" cy="174" r="6"/></g>
+    <g class="pl"><text x="100" y="66">5V</text><text x="100" y="94">G</text><text x="100" y="122">3.3</text><text x="100" y="150">4</text><text x="100" y="178">3</text></g>
+    <path d="M118 90H312V200" class="w k"/>
+    <path d="M118 146H196V124" class="w r"/><path d="M244 124V146H312" class="w k"/>
+    <rect x="186" y="104" width="68" height="28" rx="14" class="part"/><text x="220" y="122" class="ps">Buzzer</text>
+    <path d="M118 174H146V200H158" class="w b"/><rect x="158" y="191" width="50" height="18" rx="4" class="res"/><text x="183" y="204" class="ps">220 Ω</text>
+    <path d="M208 200H236" class="w b"/><circle cx="252" cy="200" r="16" class="led"/><text x="252" y="204" class="ps">LED</text><path d="M268 200H312" class="w k"/>
+    <circle cx="312" cy="146" r="4" class="joint"/><text x="306" y="82" class="pe">G (GND)</text>
+    <text x="232" y="236" class="pn">Long LED leg goes to the 220 Ω side</text>
+  </svg>
+  <table class="wires">
+    <tr><td>Pin <b>4</b></td><td>Buzzer, one leg</td></tr>
+    <tr><td>Pin <b>G</b></td><td>Buzzer, other leg</td></tr>
+    <tr><td>Pin <b>3</b></td><td>220 Ω, then the <b>long</b> LED leg</td></tr>
+    <tr><td>Pin <b>G</b></td><td><b>Short</b> LED leg</td></tr>
+  </table>
+  <p class="note"><b>Test it:</b> plug in the USB cable. In the app, open the camera (AR) screen and tap <b>Ring the tag</b>. It should beep.</p>
+</section>
+
+<section class="page">
+  <h2><span class="num">4</span>Wire the battery</h2>
+  <p>Do this last, once everything works on USB.</p>
+  <svg class="wiring" viewBox="0 34 340 130" role="img" aria-label="Cell to TP4056 B+ and B-. OUT+ through the switch to 5V. OUT- to G.">
+    <rect x="6" y="52" width="66" height="84" rx="10" class="cell"/><text x="39" y="92" class="ps">LiPo</text><text x="39" y="107" class="ps">3.7 V</text>
+    <rect x="112" y="40" width="86" height="108" rx="8" class="tp"/><text x="155" y="90" class="bt">TP4056</text><text x="155" y="105" class="bs">charger</text>
+    <rect x="136" y="142" width="38" height="16" rx="4" class="usb"/>
+    <rect x="266" y="40" width="68" height="108" rx="10" class="board"/><text x="304" y="90" class="bt2">ESP32</text><text x="304" y="105" class="bs">C3</text>
+    <path d="M72 66H112" class="w r"/><path d="M72 122H112" class="w k"/>
+    <path d="M198 66H214" class="w r"/><path d="M250 66H266" class="w r"/><path d="M198 122H266" class="w k"/>
+    <rect x="212" y="55" width="40" height="22" rx="5" class="part"/><text x="232" y="70" class="ps">switch</text>
+    <g class="pl2"><text x="117" y="62">B+</text><text x="117" y="118">B-</text><text x="193" y="62" class="e">OUT+</text><text x="193" y="118" class="e">OUT-</text><text x="271" y="62">5V</text><text x="271" y="118">G</text></g>
+  </svg>
+  <table class="wires">
+    <tr><td>Cell <b>+</b></td><td>Charger <b>B+</b></td></tr>
+    <tr><td>Cell <b>−</b></td><td>Charger <b>B-</b></td></tr>
+    <tr><td>Charger <b>OUT+</b></td><td>Switch, then ESP32 <b>5V</b></td></tr>
+    <tr><td>Charger <b>OUT-</b></td><td>ESP32 <b>G</b></td></tr>
+  </table>
+  <p class="warn"><b>Change the charger’s resistor first.</b> Take off the 1.2 k one (marked <b>122</b>) and fit <b>10 k (103)</b>. Without this it charges too fast for a small cell and can start a fire.</p>
+  <p>Solder the cell’s wires last, one at a time. Check + and − twice, then cover every joint with tape.</p>
+</section>
+
+<section class="page last">
+  <h2 class="cont">Battery safety</h2>
+  <ul class="stop">
+    <li><b>Switch OFF</b> before you plug USB into the charger or the ESP32.</li>
+    <li>Do not charge it overnight or out of sight.</li>
+    <li>Stop using a cell that is swollen, hot or torn.</li>
+    <li>Keep it away from rain and water.</li>
+    <li>New to LiPo cells? Get help from someone who knows them.</li>
+  </ul>
+  <h3>Good to know</h3>
+  <p>The tag has no GPS. A phone with the app finds it within about 10 to 30 metres, and the map shows where it was last seen.</p>
+  <p class="bye">Stuck? Send me a DM with the step number.</p>
+</section>
+
+<script src="guide.js"></script>
+</body>
+</html>

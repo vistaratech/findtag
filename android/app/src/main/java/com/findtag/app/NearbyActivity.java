@@ -34,6 +34,7 @@ public class NearbyActivity extends Activity {
     private Button watch;
     private String selected = "";
     private String listed = ""; // ids of the cards on screen
+    private boolean arWanted;   // open the camera screen once watching has started
 
     private final Runnable tick = new Runnable() {
         @Override
@@ -84,11 +85,14 @@ public class NearbyActivity extends Activity {
         watch.setOnClickListener(v -> toggle());
         note = Ui.text(this, "", 13, Ui.MUTED, false);
         note.setGravity(Gravity.CENTER);
+        Button camera = Ui.pill(this, "Find with camera (AR)", Ui.INK, Ui.CREAM);
+        camera.setOnClickListener(v -> openCamera());
 
         page.addView(top);
         page.addView(radar, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, Ui.dp(this, 270)));
         page.addView(heading, Ui.row(this, 4));
         page.addView(detail, Ui.row(this, 2));
+        page.addView(camera, Ui.row(this, 12));
         page.addView(list, Ui.row(this, 12));
         page.addView(watch, Ui.row(this, 18));
         page.addView(note, Ui.row(this, 12));
@@ -238,7 +242,28 @@ public class NearbyActivity extends Activity {
         List<String> still = missing();
         still.remove(Manifest.permission.POST_NOTIFICATIONS); // watching works without it, alerts do not
         if (still.isEmpty()) start();
-        else Toast.makeText(this, "FindTag needs Nearby devices and precise Location", Toast.LENGTH_LONG).show();
+        else {
+            arWanted = false;
+            Toast.makeText(this, "FindTag needs Nearby devices and precise Location", Toast.LENGTH_LONG).show();
+        }
+    }
+
+    private void openCamera() {
+        for (Tags.Tag tag : Tags.mine(this)) {
+            if (!tag.id.equals(selected)) continue;
+            if (!TagService.running) {
+                arWanted = true; // start() comes back here
+                toggle();
+            } else {
+                showCamera(tag);
+            }
+            return;
+        }
+        Toast.makeText(this, "Log in and register a tag first", Toast.LENGTH_LONG).show();
+    }
+
+    private void showCamera(Tags.Tag tag) {
+        startActivity(new Intent(this, ArActivity.class).putExtra("id", tag.id).putExtra("name", tag.name));
     }
 
     private void start() {
@@ -251,6 +276,10 @@ public class NearbyActivity extends Activity {
         } else {
             TagService.setWanted(this, true);
             startForegroundService(new Intent(this, TagService.class));
+            if (arWanted) {
+                for (Tags.Tag tag : Tags.mine(this)) if (tag.id.equals(selected)) showCamera(tag);
+            }
         }
+        arWanted = false;
     }
 }

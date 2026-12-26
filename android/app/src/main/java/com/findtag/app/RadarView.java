@@ -51,9 +51,10 @@ final class RadarView extends View {
 
         if (closeness < 0) return;
         float y = cy - (1 - closeness) * radius;
-        paint.setColor(0x33ED4027);
+        boolean close = closeness >= Signal.strength(-62);
+        paint.setColor(close ? 0x551FBF5B : 0x33ED4027);
         canvas.drawCircle(cx, y, Ui.dp(getContext(), 28), paint);
-        paint.setColor(Ui.RED);
+        paint.setColor(close ? Scene.GREEN : Ui.RED);
         canvas.drawCircle(cx, y, Ui.dp(getContext(), 15), paint);
         paint.setStyle(Paint.Style.STROKE);
         paint.setStrokeWidth(Ui.dp(getContext(), 2.5f));

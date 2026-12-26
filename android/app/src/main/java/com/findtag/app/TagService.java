@@ -31,6 +31,7 @@ import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
 import android.os.SystemClock;
+import android.util.Log;
 
 import org.json.JSONObject;
 
@@ -53,12 +54,19 @@ import java.util.concurrent.Executors;
 @SuppressLint("MissingPermission")
 public class TagService extends Service {
     static final class Seen {
+        volatile String address; // the tag's Bluetooth address, to connect to it
         volatile double rssi;
         volatile long at;        // elapsed-time clock, ms
         volatile long sentAt;
         boolean alerted;
     }
 
+    /** Gets every single reading, on the main thread. Used by the camera screen. */
+    interface Listener {
+        void heard(String id, int rssi);
+    }
+
+    static volatile Listener listener;
     static final Map<String, Seen> SEEN = new ConcurrentHashMap<>();
     static final long OUT_OF_RANGE_MS = 30_000;
     static final long SEND_EVERY_MS = 5_000; // live tracking while a tag is in range
@@ -82,8 +90,12 @@ public class TagService extends Service {
             String id = new String(data, 3, 12, StandardCharsets.US_ASCII);
             Seen seen = SEEN.computeIfAbsent(id, key -> new Seen());
             long now = SystemClock.elapsedRealtime();
+            seen.address = result.getDevice().getAddress();
             seen.rssi = now - seen.at > 10_000 ? result.getRssi() : seen.rssi * 0.6 + result.getRssi() * 0.4;
             seen.at = now;
+            if (BuildConfig.DEBUG) Log.d("FindTagSignal", String.valueOf(result.getRssi())); // for tuning
+            Listener watching = listener;
+            if (watching != null) watching.heard(id, result.getRssi());
             send(id, seen);
         }
 
